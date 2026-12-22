@@ -1,0 +1,45 @@
+import localUnitTest from './LocalUnit.test';
+import scoreCompilerTest from './ScoreCompiler.test';
+import audioPipelineTest from './AudioPipeline.test';
+import archiveUnitTest from './ArchiveUnit.test';
+import scoreResourceTest from './ScoreResource.test';
+import archiveDatabaseQueryTest from './ArchiveDatabaseQuery.test';
+import recordingSidecarFormatTest from './RecordingSidecarFormat.test';
+import archiveCommitServiceTest from './ArchiveCommitService.test';
+import wavExportNamingTest from './WavExportNaming.test';
+import archiveManagementServiceTest from './ArchiveManagementService.test';
+import archiveRecoveryTest from './ArchiveRecovery.test';
+import playbackPositionTest from './PlaybackPosition.test';
+import settingsModelTest from './SettingsModel.test';
+import pianoKeyMapTest from './PianoKeyMap.test';
+import timelineModelTest from './TimelineModel.test';
+import backupModelTest from './BackupModel.test';
+import archiveTimelineLoaderTest from './ArchiveTimelineLoader.test';
+import workingRecordingRecoveryTest from './WorkingRecordingRecovery.test';
+import practicePlanTest from './PracticePlan.test';
+import musicEditorModelTest from './MusicEditorModel.test';
+import storageCapacityTest from './StorageCapacity.test';
+
+export default function testsuite() {
+  localUnitTest();
+  scoreCompilerTest();
+  audioPipelineTest();
+  archiveUnitTest();
+  scoreResourceTest();
+  archiveDatabaseQueryTest();
+  recordingSidecarFormatTest();
+  archiveCommitServiceTest();
+  wavExportNamingTest();
+  archiveManagementServiceTest();
+  archiveRecoveryTest();
+  playbackPositionTest();
+  settingsModelTest();
+  pianoKeyMapTest();
+  timelineModelTest();
+  backupModelTest();
+  archiveTimelineLoaderTest();
+  workingRecordingRecoveryTest();
+  practicePlanTest();
+  musicEditorModelTest();
+  storageCapacityTest();
+}
