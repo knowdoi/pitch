@@ -20,6 +20,7 @@ import {
 } from '../services/archive/ArchiveCommitService';
 import { FinalizedRecordingSidecars } from '../services/archive/RecordingSidecarWriter';
 import { FinalizedWorkingWav } from '../services/archive/WorkingWavWriter';
+import { recordingFiles, RecordingSource } from '../services/archive/RecordingSource';
 import { WavDownloadExporter, WavExportReceipt } from '../services/export/WavDownloadExporter';
 import {
   ArchiveManagementService,
@@ -150,9 +151,9 @@ export class ArchiveController {
     return success<CommittedArchive>(committed.value);
   }
 
-  exportWav(record: ArchiveIndexRecord): Promise<OperationResult<WavExportReceipt>> {
+  exportWav(record: RecordingSource): Promise<OperationResult<WavExportReceipt>> {
     return this.exporter.exportWav({
-      sourcePath: this.filesDirectory + '/' + record.relativeDirectory + '/audio.wav',
+      sourcePath: recordingFiles(this.filesDirectory, record).audio,
       title: record.title
     });
   }
@@ -206,10 +207,38 @@ export class ArchiveController {
     return success<TrashedArchive>(moved.value);
   }
 
-  startPlayback(record: ArchiveIndexRecord, startSampleIndex: number,
+  /** 直接删除存档：目录与索引一起清除，不进回收目录、不可恢复。 */
+  async deleteForever(record: ArchiveIndexRecord): Promise<OperationResult<void>> {
+    const deletedAtEpochMs: number = Math.max(Date.now(), record.updatedAtEpochMs);
+    const marked = await this.index.updateState(record.id, ArchiveState.DELETING, deletedAtEpochMs);
+    if (!marked.ok || marked.value !== true) {
+      return failure<void>(marked.error === undefined ?
+        this.error(AppErrorCode.DATABASE, 'delete', '无法标记待删除存档') : marked.error);
+    }
+    const removedFiles = this.managementService.deletePermanently(record.id);
+    if (!removedFiles.ok) {
+      await this.recoveryService.rebuildIndex(this.recoveryIndexPort);
+      return failure<void>(removedFiles.error === undefined ?
+        this.error(AppErrorCode.FILE_IO, 'delete', '无法删除存档目录') : removedFiles.error);
+    }
+    const removedIndex = await this.index.deleteById(record.id);
+    if (!removedIndex.ok || removedIndex.value !== true) {
+      return failure<void>(removedIndex.error === undefined ?
+        this.error(AppErrorCode.DATABASE, 'delete', '存档已删除，但索引清理失败') : removedIndex.error);
+    }
+    return success<void>(undefined);
+  }
+
+  startPlayback(record: RecordingSource, startSampleIndex: number,
     listener: PlaybackListener): Promise<OperationResult<PlaybackHandle>> {
     return this.playbackService.start(
-      this.filesDirectory + '/' + record.relativeDirectory + '/audio.wav', startSampleIndex, listener);
+      recordingFiles(this.filesDirectory, record).audio, startSampleIndex, listener);
+  }
+
+  /** 直接播放一个已有 WAV 文件（用于录音暂停时的半成品回放）。 */
+  startFilePlayback(filePath: string, startSampleIndex: number,
+    listener: PlaybackListener): Promise<OperationResult<PlaybackHandle>> {
+    return this.playbackService.start(filePath, startSampleIndex, listener);
   }
 
   pausePlayback(): Promise<OperationResult<void>> {

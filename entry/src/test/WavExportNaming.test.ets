@@ -11,7 +11,7 @@ export default function wavExportNamingTest() {
     });
 
     it('uses a stable fallback for an empty unsafe title', 0, () => {
-      expect(sanitizeWavFileStem('  ...  ')).assertEqual('知唱录音');
+      expect(sanitizeWavFileStem('  ...  ')).assertEqual('录音');
     });
 
     it('limits the stem length before adding collision suffixes', 0, () => {

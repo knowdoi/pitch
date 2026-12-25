@@ -7,7 +7,7 @@
 ## 1. 目标 APK
 
 - 文件：外层工作区 `2.2.0.apk`
-- 包名：`hc.kaleido.pitchanalyzer`
+- 样本：本地安装包
 - 版本：`2.2.0`（versionCode 10）
 - SHA-256：`f06590c6b61dcf44231cf62c9c0f91f52659f1afe6d5172f584626ef3d7b1667`
 - REA：`rea@6.8.0`
@@ -16,7 +16,7 @@
 ## 2. 静态实证
 
 1. `inspect_android_package` 证据 `ev_08fcf3b156bd8df6ab17194361e52fc1063f2fc0d581962561fd006370550a62` 确认包身份和版本。该证据仅表示 APK 静态声明，不表示运行时行为。
-2. `inspect_android_method` 证据 `ev_70c6d7009a9c80f58e277983ebbeb7d03764a07af863b6a88dce38863eb4b58b` 对 `hc.kaleido.pitchanalyzer.MainActivity.onCreate(Bundle)` 得到 Java 表示：
+2. `inspect_android_method` 证据 `ev_70c6d7009a9c80f58e277983ebbeb7d03764a07af863b6a88dce38863eb4b58b` 对 `MainActivity.onCreate(Bundle)` 得到 Java 表示：
    - 构建 `SoundPool`，`maxStreams = 10`；
    - 将 `R.raw.p01`～`R.raw.p88` 逐个加载；
    - 键位从 `A0`、`#A0`、`B0` 起，按连续半音映射到 `C8`。

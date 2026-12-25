@@ -21,6 +21,7 @@ interface ActiveCapture {
   listener: CaptureListener;
   sampleRateHz: number;
   frameSampleCount: number;
+  paused: boolean;
   stopping: boolean;
   failureNotified: boolean;
 }
@@ -102,6 +103,7 @@ export class HarmonyAudioCaptureAdapter implements AudioCapturePort {
         listener: listener,
         sampleRateHz: config.sampleRateHz,
         frameSampleCount: config.frameSampleCount,
+        paused: false,
         stopping: false,
         failureNotified: false
       };
@@ -124,6 +126,35 @@ export class HarmonyAudioCaptureAdapter implements AudioCapturePort {
     }
   }
 
+  async setPaused(sessionId: SessionId, paused: boolean): Promise<OperationResult<void>> {
+    const state = this.activeCapture;
+    if (state === undefined || state.sessionId !== sessionId || state.stopping) {
+      return failure<void>(this.makeError(AppErrorCode.INVALID_INPUT, 'setPaused', '当前没有可操作的录音', true));
+    }
+    if (state.paused === paused) {
+      return success<void>(undefined);
+    }
+    // Stop only the microphone stream. The assembler and file writers keep their sample offsets.
+    state.paused = paused;
+    try {
+      if (paused) {
+        await state.capturer.stop();
+        this.flushPartialFrame(state);
+      } else {
+        await state.capturer.start();
+      }
+      return success<void>(undefined);
+    } catch (err) {
+      const error = err as BusinessError;
+      state.paused = state.capturer.state !== audio.AudioState.STATE_RUNNING;
+      if (state.paused === paused) {
+        return success<void>(undefined);
+      }
+      return failure<void>(this.makeError(AppErrorCode.AUDIO_UNAVAILABLE, 'setPaused',
+        paused ? '暂停录音失败，请重试' : '无法继续录音，请重试或停止保存', true, error.code));
+    }
+  }
+
   async stop(sessionId: SessionId): Promise<OperationResult<void>> {
     const state: ActiveCapture | undefined = this.activeCapture;
     if (state === undefined || state.sessionId !== sessionId) {
@@ -135,7 +166,9 @@ export class HarmonyAudioCaptureAdapter implements AudioCapturePort {
     state.stopping = true;
     let stopError: AppError | undefined;
     try {
-      await state.capturer.stop();
+      if (!state.paused && state.capturer.state === audio.AudioState.STATE_RUNNING) {
+        await state.capturer.stop();
+      }
     } catch (err) {
       const error: BusinessError = err as BusinessError;
       stopError = this.makeError(AppErrorCode.AUDIO_UNAVAILABLE, 'stop', error.message, true, error.code);
@@ -144,10 +177,7 @@ export class HarmonyAudioCaptureAdapter implements AudioCapturePort {
     if (this.activeCapture === state) {
       this.activeCapture = undefined;
     }
-    const tail: AudioFrame | undefined = state.assembler.finish();
-    if (tail !== undefined) {
-      this.deliverFrame(state, tail);
-    }
+    this.flushPartialFrame(state);
     await this.releaseCapturer(state);
     if (stopError !== undefined) {
       return failure<void>(stopError);
@@ -155,8 +185,15 @@ export class HarmonyAudioCaptureAdapter implements AudioCapturePort {
     return success<void>(undefined);
   }
 
+  private flushPartialFrame(state: ActiveCapture): void {
+    const tail = state.assembler.finish();
+    if (tail !== undefined) {
+      this.deliverFrame(state, tail);
+    }
+  }
+
   private onReadData(state: ActiveCapture, buffer: ArrayBuffer): void {
-    if (this.activeCapture !== state || buffer.byteLength < 2) {
+    if (this.activeCapture !== state || state.paused || buffer.byteLength < 2) {
       return;
     }
     if (buffer.byteLength % 2 !== 0) {
@@ -176,6 +213,10 @@ export class HarmonyAudioCaptureAdapter implements AudioCapturePort {
     if (this.activeCapture !== state || state.stopping) {
       return;
     }
+    if (audioState === audio.AudioState.STATE_STOPPED &&
+      (state.paused || state.capturer.state === audio.AudioState.STATE_RUNNING)) {
+      return;
+    }
     if (audioState === audio.AudioState.STATE_STOPPED || audioState === audio.AudioState.STATE_RELEASED ||
       audioState === audio.AudioState.STATE_PAUSED || audioState === audio.AudioState.STATE_INVALID) {
       this.notifyCaptureFailure(state, this.makeError(
@@ -184,8 +225,16 @@ export class HarmonyAudioCaptureAdapter implements AudioCapturePort {
   }
 
   private onAudioInterrupt(state: ActiveCapture, event: audio.InterruptEvent): void {
-    if (this.activeCapture !== state || state.stopping ||
-      event.eventType !== audio.InterruptType.INTERRUPT_TYPE_BEGIN) {
+    if (this.activeCapture !== state || state.stopping) {
+      return;
+    }
+    if (event.eventType !== audio.InterruptType.INTERRUPT_TYPE_BEGIN) {
+      return;
+    }
+    // 暂停期间麦克风流已经停止，此时应用内回放已录片段会让本应用重新申请音频焦点，
+    // 系统会给本会话发 INTERRUPT_TYPE_BEGIN；这不代表设备被抢占，不能因此结束会话，
+    // 否则"继续录音"会退化成"开始录音"。恢复录音时由 setPaused(false) 重新启动采集。
+    if (state.paused) {
       return;
     }
     this.notifyCaptureFailure(state, this.makeError(

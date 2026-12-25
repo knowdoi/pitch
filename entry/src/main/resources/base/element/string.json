@@ -2,7 +2,7 @@
   "string": [
     {
       "name": "microphone_permission_reason",
-      "value": "用于本地实时测音和录音分析，音频不会上传。"
+      "value": "用于实时测音和录音分析，音频不会上传。"
     },
     {
       "name": "module_desc",

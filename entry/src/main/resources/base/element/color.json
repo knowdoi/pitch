@@ -3,6 +3,66 @@
     {
       "name": "start_window_background",
       "value": "#FFFFFF"
+    },
+    {
+      "name": "page_background",
+      "value": "#F5F5F7"
+    },
+    {
+      "name": "surface_background",
+      "value": "#FFFFFF"
+    },
+    {
+      "name": "surface_secondary",
+      "value": "#F2F2F7"
+    },
+    {
+      "name": "surface_tertiary",
+      "value": "#E9E9EE"
+    },
+    {
+      "name": "text_primary",
+      "value": "#1D1D1F"
+    },
+    {
+      "name": "text_secondary",
+      "value": "#6E6E73"
+    },
+    {
+      "name": "text_tertiary",
+      "value": "#8E8E93"
+    },
+    {
+      "name": "divider_color",
+      "value": "#1F3C3C43"
+    },
+    {
+      "name": "accent_color",
+      "value": "#007AFF"
+    },
+    {
+      "name": "accent_soft",
+      "value": "#1A007AFF"
+    },
+    {
+      "name": "target_color",
+      "value": "#AF52DE"
+    },
+    {
+      "name": "record_color",
+      "value": "#FF3B30"
+    },
+    {
+      "name": "record_soft",
+      "value": "#1AFF3B30"
+    },
+    {
+      "name": "success_color",
+      "value": "#28A745"
+    },
+    {
+      "name": "tab_bar_background",
+      "value": "#F2FFFFFF"
     }
   ]
 }

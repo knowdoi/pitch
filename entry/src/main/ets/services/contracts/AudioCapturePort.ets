@@ -20,5 +20,6 @@ export interface CaptureListener {
 export interface AudioCapturePort {
   requestPermission(): Promise<OperationResult<boolean>>;
   start(config: CaptureConfig, listener: CaptureListener): Promise<OperationResult<CaptureHandle>>;
+  setPaused(sessionId: SessionId, paused: boolean): Promise<OperationResult<void>>;
   stop(sessionId: SessionId): Promise<OperationResult<void>>;
 }

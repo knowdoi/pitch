@@ -1,7 +1,11 @@
-import { AbilityConstant, ConfigurationConstant, UIAbility, Want } from '@kit.AbilityKit';
+import { AbilityConstant, Configuration, ConfigurationConstant, UIAbility, Want } from '@kit.AbilityKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { window } from '@kit.ArkUI';
-import { ABILITY_BACKGROUND_EVENT, ABILITY_DESTROY_EVENT } from '../store/LifecycleEvents';
+import {
+  ABILITY_BACKGROUND_EVENT,
+  ABILITY_CONFIGURATION_EVENT,
+  ABILITY_DESTROY_EVENT
+} from '../store/LifecycleEvents';
 
 const DOMAIN = 0x0000;
 
@@ -32,6 +36,11 @@ export default class EntryAbility extends UIAbility {
     } catch (err) {
       hilog.error(DOMAIN, 'testTag', 'Failed to set colorMode. Cause: %{public}s', JSON.stringify(err));
     }
+  }
+
+  onConfigurationUpdate(newConfig: Configuration): void {
+    const dark: boolean = newConfig.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK;
+    this.context.eventHub.emit(ABILITY_CONFIGURATION_EVENT, dark ? 'dark' : 'light');
   }
 
   onWindowStageDestroy(): void {

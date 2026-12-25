@@ -1,4 +1,4 @@
-# 鸿蒙版《知唱音域音调仪》需求确认文档
+# 鸿蒙版演唱音高练习工具 · 需求确认文档
 
 版本：v1.0
 
@@ -18,7 +18,7 @@
 |---|---|
 | 目标平台 | HarmonyOS，当前工程采用 Stage 模型、ArkTS、单 `UIAbility` |
 | 当前代码状态 | `pitch/entry/src/main/ets/pages/Index.ets` 仍为 Hello World 示例；业务模块、音频链路、持久化和页面均未实现 |
-| 证据基线 | 根目录 `2.2.0.apk`，包名 `hc.kaleido.pitchanalyzer`，版本 2.2.0，SHA-256 已记录在 `docs/README.md` |
+| 证据基线 | 本地安装包的静态与运行时观测，结论记录在 `docs/` |
 | 反编译能力 | 可通过 `rea-jadx.cmd` 读取 APK Manifest、方法体和 Smali；已用于核对包结构、采样参数、音量计算和音高坐标转换 |
 | 现有可复用资产 | `docs/scores.json`（34 份曲谱）、音频测试夹具、规格检查脚本、页面截图和离线 HTML 核对工具 |
 | 运行模式 | 首版完全离线；默认不上传音频、不接入统计 SDK、不声明网络能力 |

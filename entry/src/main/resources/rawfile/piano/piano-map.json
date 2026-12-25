@@ -1,7 +1,6 @@
 {
     "schemaVersion":  1,
     "sourceApk":  "2.2.0.apk",
-    "sourcePackage":  "hc.kaleido.pitchanalyzer",
     "sourceVersion":  "2.2.0",
     "sourceApkSha256":  "f06590c6b61dcf44231cf62c9c0f91f52659f1afe6d5172f584626ef3d7b1667",
     "usage":  "local-development-learning-only",

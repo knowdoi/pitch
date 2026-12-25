@@ -197,6 +197,23 @@ export class ArchiveManagementService {
     }
   }
 
+  /** 永久删除：直接移除整个存档目录，不经过回收目录，无法恢复。 */
+  deletePermanently(archiveId: string): OperationResult<void> {
+    if (!isArchiveUuid(archiveId)) {
+      return failure<void>(managementError(AppErrorCode.INVALID_INPUT, 'delete', '存档 ID 无效'));
+    }
+    const directory: string = this.sessionDirectory(archiveId);
+    if (!this.pathExists(directory)) {
+      return success<void>(undefined);
+    }
+    try {
+      fileIo.rmdirSync(directory);
+      return success<void>(undefined);
+    } catch (_error) {
+      return failure<void>(managementError(AppErrorCode.FILE_IO, 'delete', '无法删除存档目录'));
+    }
+  }
+
   private readManifest(archiveId: string,
     operation: string): OperationResult<ArchiveManifest> {
     if (!isArchiveUuid(archiveId)) {

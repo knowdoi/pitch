@@ -1,4 +1,4 @@
-const DEFAULT_WAV_STEM: string = '知唱录音';
+const DEFAULT_WAV_STEM: string = '录音';
 const MAX_WAV_STEM_LENGTH: number = 80;
 
 function isForbiddenFileNameCode(code: number): boolean {

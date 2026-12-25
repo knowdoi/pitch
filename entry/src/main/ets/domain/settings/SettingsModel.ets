@@ -1,4 +1,4 @@
-import { UserSettings } from '../../services/contracts/SettingsPort';
+import { ThemeMode, UserSettings } from '../../services/contracts/SettingsPort';
 
 export const SETTINGS_SCHEMA_VERSION: number = 1;
 export const DEFAULT_SELECTED_KEY: string = 'C4';
@@ -30,7 +30,8 @@ export function createDefaultUserSettings(): UserSettings {
     verticalLock: false,
     pianoOnLeft: true,
     receiveThreshold: 0,
-    selectedKey: DEFAULT_SELECTED_KEY
+    selectedKey: DEFAULT_SELECTED_KEY,
+    themeMode: ThemeMode.SYSTEM
   };
 }
 
@@ -45,12 +46,17 @@ export function cloneUserSettings(source: UserSettings): UserSettings {
     verticalLock: source.verticalLock,
     pianoOnLeft: source.pianoOnLeft,
     receiveThreshold: source.receiveThreshold,
-    selectedKey: source.selectedKey
+    selectedKey: source.selectedKey,
+    themeMode: source.themeMode
   };
 }
 
 export function isValidSelectedKey(value: string): boolean {
   return /^(A|A#|B|C|C#|D|D#|E|F|F#|G|G#)[0-8]$/.test(value);
+}
+
+export function isValidThemeMode(value: string): boolean {
+  return value === ThemeMode.SYSTEM || value === ThemeMode.LIGHT || value === ThemeMode.DARK;
 }
 
 export function isValidUserSettings(settings: UserSettings): boolean {
@@ -61,7 +67,8 @@ export function isValidUserSettings(settings: UserSettings): boolean {
     typeof settings.pianoOnLeft === 'boolean' && Number.isFinite(settings.receiveThreshold) &&
     settings.receiveThreshold >= MIN_RECEIVE_THRESHOLD &&
     settings.receiveThreshold <= MAX_RECEIVE_THRESHOLD &&
-    isValidSelectedKey(settings.selectedKey);
+    isValidSelectedKey(settings.selectedKey) &&
+    isValidThemeMode(settings.themeMode);
 }
 
 function isRecord(value: Object): boolean {
@@ -92,7 +99,16 @@ function strictCurrentRecord(record: Record<string, Object>): boolean {
     Number.isFinite(record['receiveThreshold'] as number) &&
     (record['receiveThreshold'] as number) >= MIN_RECEIVE_THRESHOLD &&
     (record['receiveThreshold'] as number) <= MAX_RECEIVE_THRESHOLD &&
-    typeof record['selectedKey'] === 'string' && isValidSelectedKey(record['selectedKey'] as string);
+    typeof record['selectedKey'] === 'string' && isValidSelectedKey(record['selectedKey'] as string) &&
+    typeof record['themeMode'] === 'string' && isValidThemeMode(record['themeMode'] as string);
+}
+
+function readThemeMode(record: Record<string, Object>, fallback: ThemeMode): ThemeMode {
+  const value: Object = record['themeMode'];
+  if (typeof value !== 'string' || !isValidThemeMode(value as string)) {
+    return fallback;
+  }
+  return value as ThemeMode;
 }
 
 function currentSettingsFromRecord(record: Record<string, Object>): UserSettings {
@@ -110,7 +126,8 @@ function currentSettingsFromRecord(record: Record<string, Object>): UserSettings
     pianoOnLeft: readBoolean(record, 'pianoOnLeft', defaults.pianoOnLeft),
     receiveThreshold: threshold >= MIN_RECEIVE_THRESHOLD && threshold <= MAX_RECEIVE_THRESHOLD ?
       threshold : defaults.receiveThreshold,
-    selectedKey: isValidSelectedKey(selectedKey) ? selectedKey : defaults.selectedKey
+    selectedKey: isValidSelectedKey(selectedKey) ? selectedKey : defaults.selectedKey,
+    themeMode: readThemeMode(record, defaults.themeMode)
   };
 }
 
@@ -134,7 +151,8 @@ function migrateLegacySettings(record: Record<string, Object>): UserSettings {
       readBoolean(record, 'pianoOnLeft', defaults.pianoOnLeft)),
     receiveThreshold: threshold >= MIN_RECEIVE_THRESHOLD && threshold <= MAX_RECEIVE_THRESHOLD ?
       threshold : defaults.receiveThreshold,
-    selectedKey: isValidSelectedKey(selectedKey) ? selectedKey : defaults.selectedKey
+    selectedKey: isValidSelectedKey(selectedKey) ? selectedKey : defaults.selectedKey,
+    themeMode: readThemeMode(record, defaults.themeMode)
   };
 }
 

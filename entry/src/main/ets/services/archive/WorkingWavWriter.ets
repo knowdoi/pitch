@@ -64,6 +64,44 @@ export class WorkingWavWriter {
     }
   }
 
+  /**
+   * 把当前已写入的采样数回填到文件头并 fsync，让进行中的工作文件也能被播放器读取；
+   * 文件保持打开状态，之后仍可继续 append。
+   */
+  snapshot(): OperationResult<FinalizedWorkingWav> {
+    if (this.closed) {
+      return failure<FinalizedWorkingWav>(this.error(AppErrorCode.INVALID_INPUT, 'snapshot', '录音文件已经关闭'));
+    }
+    try {
+      const header = createPcm16WavHeader(this.sampleRateHz, 1, this.sampleCount);
+      if (header === undefined) {
+        return failure<FinalizedWorkingWav>(this.error(AppErrorCode.FILE_IO, 'snapshot', '无法生成 WAV 文件头'));
+      }
+      fileIo.lseek(this.file.fd, 0, fileIo.WhenceType.SEEK_SET);
+      const headerBytes: number = fileIo.writeSync(this.file.fd, header.buffer, { length: PCM16_WAV_HEADER_SIZE });
+      if (headerBytes !== PCM16_WAV_HEADER_SIZE) {
+        return failure<FinalizedWorkingWav>(this.error(AppErrorCode.FILE_IO, 'snapshot', 'WAV 文件头未完整写入'));
+      }
+      fileIo.fsyncSync(this.file.fd);
+      const totalByteLength: number = fileIo.statSync(this.file.fd).size;
+      const info = readPcm16WavInfo(header, totalByteLength);
+      if (info === undefined) {
+        return failure<FinalizedWorkingWav>(this.error(AppErrorCode.FILE_CORRUPT, 'snapshot', 'WAV 快照校验失败'));
+      }
+      const result: FinalizedWorkingWav = {
+        sessionId: this.sessionId,
+        filePath: this.filePath,
+        sampleRateHz: this.sampleRateHz,
+        sampleCount: this.sampleCount,
+        durationMs: info.durationMs,
+        totalByteLength: totalByteLength
+      };
+      return success<FinalizedWorkingWav>(result);
+    } catch (err) {
+      return failure<FinalizedWorkingWav>(this.error(AppErrorCode.FILE_IO, 'snapshot', '写入 WAV 快照失败'));
+    }
+  }
+
   finalize(): OperationResult<FinalizedWorkingWav> {
     if (this.closed) {
       return failure<FinalizedWorkingWav>(this.error(AppErrorCode.INVALID_INPUT, 'finalize', '录音文件已经关闭'));

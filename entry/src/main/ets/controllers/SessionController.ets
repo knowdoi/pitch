@@ -5,6 +5,7 @@ import { PitchPoint } from '../domain/pitch/PitchPoint';
 import { CaptureHandle, CaptureListener } from '../services/contracts/AudioCapturePort';
 import { HarmonyAudioCaptureAdapter } from '../services/audio/HarmonyAudioCaptureAdapter';
 import { FinalizedWorkingWav, WorkingWavWriter } from '../services/archive/WorkingWavWriter';
+import { FinalizedCaptureSession } from '../services/archive/RecordingSource';
 import {
   FinalizedRecordingSidecars,
   RecordingSidecarWriter
@@ -21,6 +22,8 @@ import {
   StorageCapacityGuard
 } from '../services/files/StorageCapacityGuard';
 
+export { FinalizedCaptureSession } from '../services/archive/RecordingSource';
+
 const DEFAULT_SAMPLE_RATE_HZ: number = 22050;
 const DEFAULT_FRAME_SAMPLE_COUNT: number = 1024;
 const STORAGE_CHECK_INTERVAL_SAMPLES: number = DEFAULT_SAMPLE_RATE_HZ * 5;
@@ -29,12 +32,6 @@ export interface SessionControllerListener {
   onFrame(frame: AudioFrame): void;
   onPitchPoint(point: PitchPoint): void;
   onFailure(error: AppError): void;
-}
-
-export interface FinalizedCaptureSession {
-  wav: FinalizedWorkingWav;
-  sidecars: FinalizedRecordingSidecars;
-  pitchComplete: boolean;
 }
 
 class ControllerCaptureListener implements CaptureListener {
@@ -198,6 +195,22 @@ export class SessionController {
       }
     }
     return result;
+  }
+
+  async setPaused(paused: boolean): Promise<OperationResult<void>> {
+    if (this.activeSessionId === undefined || this.stopping) {
+      return failure<void>(this.error(AppErrorCode.INVALID_INPUT, 'setPaused', '当前没有可操作的录音'));
+    }
+    return this.capture.setPaused(this.activeSessionId, paused);
+  }
+
+  /** 暂停中的录音：把已写入时长回填进 WAV 头，供半成品回放使用。 */
+  snapshotWorkingWav(): OperationResult<FinalizedWorkingWav> {
+    if (this.writer === undefined || this.activeSessionId === undefined || this.stopping) {
+      return failure<FinalizedWorkingWav>(
+        this.error(AppErrorCode.INVALID_INPUT, 'snapshotWorkingWav', '当前没有进行中的录音'));
+    }
+    return this.writer.snapshot();
   }
 
   async stop(): Promise<OperationResult<FinalizedCaptureSession | undefined>> {

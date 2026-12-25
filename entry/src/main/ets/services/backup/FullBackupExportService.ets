@@ -222,7 +222,7 @@ export class FullBackupExportService {
   private backupFileName(epochMs: number): string {
     const date: Date = new Date(epochMs);
     const two = (value: number): string => value < 10 ? '0' + value.toString() : value.toString();
-    return '知唱完整备份-' + date.getFullYear().toString() + two(date.getMonth() + 1) +
+    return '完整备份-' + date.getFullYear().toString() + two(date.getMonth() + 1) +
       two(date.getDate()) + '-' + two(date.getHours()) + two(date.getMinutes()) + two(date.getSeconds()) + '.zip';
   }
 

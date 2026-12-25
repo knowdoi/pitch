@@ -1,5 +1,11 @@
 import { OperationResult } from '../../domain/common/OperationResult';
 
+export enum ThemeMode {
+  SYSTEM = 'system',
+  LIGHT = 'light',
+  DARK = 'dark'
+}
+
 export interface UserSettings {
   schemaVersion: number;
   showWaveform: boolean;
@@ -11,6 +17,7 @@ export interface UserSettings {
   pianoOnLeft: boolean;
   receiveThreshold: number;
   selectedKey: string;
+  themeMode: ThemeMode;
 }
 
 export interface SettingsPort {

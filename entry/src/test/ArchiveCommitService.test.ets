@@ -1,6 +1,8 @@
 import { describe, expect, it } from '@ohos/hypium';
 import { ArchiveSourceMode } from '../main/ets/domain/archive/ArchiveModel';
 import { ArchiveCommitRequest, buildArchiveManifest } from '../main/ets/services/archive/ArchiveCommitService';
+import { recordingFiles, WorkingRecording } from '../main/ets/services/archive/RecordingSource';
+import { projectArchiveIndexRecord } from '../main/ets/services/database/ArchiveIndexProjection';
 
 function validRequest(): ArchiveCommitRequest {
   return {
@@ -29,6 +31,27 @@ function validRequest(): ArchiveCommitRequest {
 
 export default function archiveCommitServiceTest() {
   describe('ArchiveCommitService manifest', () => {
+    it('uses the working files for preview and export until the archive is saved', 0, () => {
+      const request = validRequest();
+      const working = new WorkingRecording({
+        wav: request.workingWav, sidecars: request.workingSidecars, pitchComplete: true
+      }, request.title);
+      const files = recordingFiles('/files', working);
+      expect(files.audio).assertEqual(request.workingWav.filePath);
+      expect(files.pitch).assertEqual(request.workingSidecars.pitchFilePath);
+      expect(files.waveform).assertEqual(request.workingSidecars.waveformFilePath);
+      const result = buildArchiveManifest(request, '123e4567-e89b-42d3-a456-426614174000', 1000);
+      expect(result.value !== undefined).assertTrue();
+      if (result.value !== undefined) {
+        const archive = projectArchiveIndexRecord(result.value, 'archives/saved');
+        const saved = recordingFiles('/files', archive);
+        expect(saved.audio).assertEqual('/files/archives/saved/audio.wav');
+        expect(saved.pitch).assertEqual('/files/archives/saved/pitch.jsonl');
+        expect(saved.waveform).assertEqual('/files/archives/saved/waveform.bin');
+        expect(archive.sampleCount).assertEqual(working.sampleCount);
+      }
+    });
+
     it('builds a ready manifest with normalized metadata and fixed relative files', 0, () => {
       const result = buildArchiveManifest(validRequest(), '123e4567-e89b-42d3-a456-426614174000', 1000);
       expect(result.ok).assertTrue();

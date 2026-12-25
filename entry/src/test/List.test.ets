@@ -13,6 +13,7 @@ import playbackPositionTest from './PlaybackPosition.test';
 import settingsModelTest from './SettingsModel.test';
 import pianoKeyMapTest from './PianoKeyMap.test';
 import timelineModelTest from './TimelineModel.test';
+import pitchTraceTest from './PitchTrace.test';
 import backupModelTest from './BackupModel.test';
 import archiveTimelineLoaderTest from './ArchiveTimelineLoader.test';
 import workingRecordingRecoveryTest from './WorkingRecordingRecovery.test';
@@ -36,6 +37,7 @@ export default function testsuite() {
   settingsModelTest();
   pianoKeyMapTest();
   timelineModelTest();
+  pitchTraceTest();
   backupModelTest();
   archiveTimelineLoaderTest();
   workingRecordingRecoveryTest();

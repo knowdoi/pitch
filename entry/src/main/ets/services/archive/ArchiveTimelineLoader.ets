@@ -1,6 +1,6 @@
 import { fileIo } from '@kit.CoreFileKit';
 import { util } from '@kit.ArkTS';
-import { ArchiveIndexRecord } from '../../domain/archive/ArchiveModel';
+import { recordingFiles, RecordingSource, WorkingRecording } from './RecordingSource';
 import { AppError, AppErrorCode, failure, OperationResult, success } from '../../domain/common/OperationResult';
 import { PitchPoint } from '../../domain/pitch/PitchPoint';
 import { TimelineWaveformBucket } from '../../domain/timeline/TimelineModel';
@@ -70,19 +70,19 @@ export class ArchiveTimelineLoader {
     this.filesDirectory = filesDirectory;
   }
 
-  load(record: ArchiveIndexRecord): OperationResult<LoadedArchiveTimeline> {
-    if (record.sampleRateHz <= 0 || record.sampleCount < 0 || record.relativeDirectory.length === 0) {
+  load(record: RecordingSource): OperationResult<LoadedArchiveTimeline> {
+    if (record.sampleRateHz <= 0 || record.sampleCount < 0 ||
+      (!(record instanceof WorkingRecording) && record.relativeDirectory.length === 0)) {
       return failure<LoadedArchiveTimeline>(this.error(AppErrorCode.INVALID_INPUT, 'loadTimeline',
         '存档时间轴元数据无效'));
     }
-    const archiveDirectory: string = this.filesDirectory + '/' + record.relativeDirectory;
-    const waveformResult = this.loadWaveform(
-      archiveDirectory + '/waveform.bin', record.sampleRateHz, record.sampleCount);
+    const files = recordingFiles(this.filesDirectory, record);
+    const waveformResult = this.loadWaveform(files.waveform, record.sampleRateHz, record.sampleCount);
     if (!waveformResult.ok || waveformResult.value === undefined) {
       return failure<LoadedArchiveTimeline>(waveformResult.error === undefined ?
         this.error(AppErrorCode.FILE_CORRUPT, 'loadTimeline', '无法读取存档波形') : waveformResult.error);
     }
-    const pitchResult = this.loadPitch(archiveDirectory + '/pitch.jsonl', record.sampleCount);
+    const pitchResult = this.loadPitch(files.pitch, record.sampleCount);
     if (!pitchResult.ok || pitchResult.value === undefined) {
       return failure<LoadedArchiveTimeline>(pitchResult.error === undefined ?
         this.error(AppErrorCode.FILE_CORRUPT, 'loadTimeline', '无法读取存档音高轨迹') : pitchResult.error);

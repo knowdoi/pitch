@@ -24,6 +24,24 @@ function makeToneFrame(frequencyHz: number, firstSampleIndex: number = 0): Audio
 
 export default function audioPipelineTest() {
   describe('AudioFrameAssembler', () => {
+    it('continues from the last recorded sample after multiple pauses without inserting silence', 0, () => {
+      const assembler = new AudioFrameAssembler('resume', 22050, 4);
+      assembler.push(new Int16Array([1, 2, 3]), 3);
+      const first = assembler.finish();
+      expect(first?.validSampleCount).assertEqual(3);
+      expect(assembler.finish() === undefined).assertTrue();
+      const resumed = assembler.push(new Int16Array([4, 5, 6, 7, 8]), 5);
+      expect(resumed[0].sessionId).assertEqual('resume');
+      expect(resumed[0].firstSampleIndex).assertEqual(3);
+      expect(resumed[0].samples[0]).assertEqual(4);
+      expect(assembler.finish()?.firstSampleIndex).assertEqual(7);
+      assembler.push(new Int16Array([9, 10]), 2);
+      const last = assembler.finish();
+      expect(last?.firstSampleIndex).assertEqual(8);
+      expect(last?.validSampleCount).assertEqual(2);
+      expect(assembler.finish() === undefined).assertTrue();
+    });
+
     it('assembles ordered frames and preserves a short tail without padding', 0, () => {
       const assembler: AudioFrameAssembler = new AudioFrameAssembler('session-a', 22050, 4);
       const input: Int16Array = new Int16Array([1, 2, 3, 4, 5, 6, 7]);
